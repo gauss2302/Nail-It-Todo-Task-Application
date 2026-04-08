@@ -82,6 +82,15 @@ Indexes: `userId` on each collection for listing by user.
 - **Android**: replace `YOUR_PROJECT_ID` in `AndroidManifest.xml` with your real project id (`appwrite-callback-<PROJECT_ID>`).
 - **iOS**: same in `Info.plist` URL scheme.
 
-## 4. Functions (optional)
+## 4. Storage bucket `user_uploads`
+
+The app uploads profile photos to this bucket via `UserMediaRepository`. In the Console:
+
+- Allow **file create** for authenticated users (or the role your clients use).
+- Per-file permissions are set in code (`read` + `update` for `Role.user(userId)`).
+
+Android and iOS include photo library permissions for `image_picker`. Web shows a message if gallery upload is not supported in the current build.
+
+## 5. Functions (optional)
 
 Add a function for subscription validation or webhooks (e.g. Stripe) via Console or CLI; call it from the app or from server-side webhooks. Templates: [Appwrite Functions](https://appwrite.io/docs/products/functions).

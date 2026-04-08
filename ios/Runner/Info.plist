@@ -45,6 +45,8 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>This app uses your photo library to set a profile picture.</string>
 	<!-- Replace YOUR_PROJECT_ID with your Appwrite project ID. -->
 	<key>CFBundleURLTypes</key>
 	<array>

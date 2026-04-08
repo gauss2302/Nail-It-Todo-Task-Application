@@ -7,6 +7,7 @@ import 'package:nail_it/core/di/injection_container.dart' as di;
 import 'package:nail_it/core/routing/go_router_refresh.dart';
 import 'package:nail_it/core/theme/theme.dart';
 import 'package:nail_it/core/theme/theme_cubit/theme_cubit.dart';
+import 'package:nail_it/features/analytics/presentation/cubit/analytics_cubit.dart';
 import 'package:nail_it/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:nail_it/router.dart';
 
@@ -45,9 +46,10 @@ class _NailItAppState extends State<NailItApp> {
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => di.sl<ThemeCubit>()),
-        BlocProvider(
-          create: (_) => di.sl<AuthBloc>()..add(AuthCheckRequested()),
+        BlocProvider.value(
+          value: di.sl<AuthBloc>()..add(AuthCheckRequested()),
         ),
+        BlocProvider.value(value: di.sl<AnalyticsCubit>()),
       ],
       child: AuthSideEffects(
         child: BlocBuilder<ThemeCubit, ThemeMode>(
