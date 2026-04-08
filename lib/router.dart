@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nail_it/core/analytics/analytics_navigator_observer.dart';
 import 'package:nail_it/core/widgets/navbar.dart';
 import 'package:nail_it/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:nail_it/features/auth/presentation/pages/sign_in_screen.dart';
@@ -42,6 +43,7 @@ class AppRouter {
           initialLocation: AppRoutes.home,
           debugLogDiagnostics: true,
           refreshListenable: refreshListenable,
+          observers: [AnalyticsNavigatorObserver()],
           redirect: _authRedirect,
           routes: [
             GoRoute(

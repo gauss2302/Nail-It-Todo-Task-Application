@@ -20,6 +20,7 @@ import 'package:nail_it/core/storage/secure_storage.dart';
 import 'package:nail_it/core/theme/theme_cubit/theme_cubit.dart';
 import 'package:nail_it/features/analytics/domain/repositories/analytics_repository.dart';
 import 'package:nail_it/features/analytics/data/repositories/analytics_repository_impl.dart';
+import 'package:nail_it/features/analytics/presentation/cubit/analytics_cubit.dart';
 import 'package:nail_it/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:nail_it/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:nail_it/features/auth/data/repositories/auth_repo_impl.dart';
@@ -33,8 +34,11 @@ import 'package:nail_it/features/auth/domain/usecases/user_signup.dart';
 import 'package:nail_it/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:nail_it/features/subscription/data/repositories/subscription_repository_impl.dart';
 import 'package:nail_it/features/subscription/domain/repositories/subscription_repository.dart';
+import 'package:nail_it/features/user/data/repositories/user_media_repository_impl.dart';
 import 'package:nail_it/features/user/data/repositories/user_repository_impl.dart';
+import 'package:nail_it/features/user/domain/repositories/user_media_repository.dart';
 import 'package:nail_it/features/user/domain/repositories/user_repository.dart';
+import 'package:nail_it/features/user/presentation/cubit/profile_upload_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final sl = GetIt.instance;
@@ -44,6 +48,14 @@ Future<void> init() async {
   await _registerAuth();
   await _registerUserAndSubscription();
   await _registerAnalytics();
+  _registerPresentation();
+}
+
+void _registerPresentation() {
+  sl.registerLazySingleton(() => AnalyticsCubit());
+  sl.registerFactory(
+    () => ProfileUploadCubit(userMediaRepository: sl()),
+  );
 }
 
 Future<void> _registerCore() async {
@@ -81,6 +93,9 @@ Future<void> _registerCore() async {
   sl.registerLazySingleton<UserRepository>(
     () => UserRepositoryImpl(databaseService: sl()),
   );
+  sl.registerLazySingleton<UserMediaRepository>(
+    () => UserMediaRepositoryImpl(storage: sl()),
+  );
   sl.registerLazySingleton<SubscriptionRepository>(
     () => SubscriptionRepositoryImpl(databaseService: sl()),
   );
@@ -112,7 +127,7 @@ Future<void> _registerAuth() async {
   sl.registerLazySingleton(() => RefreshToken(sl()));
   sl.registerLazySingleton(() => OAuthLogin(sl()));
 
-  sl.registerFactory(
+  sl.registerLazySingleton(
     () => AuthBloc(
       userSignUp: sl(),
       userLogin: sl(),
