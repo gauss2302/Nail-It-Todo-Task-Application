@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nail_it/core/routes/routes.dart';
 import 'package:nail_it/core/theme/app_pallete.dart';
+import 'package:nail_it/features/auth/domain/entities/auth_oauth_provider.dart';
 import 'package:nail_it/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:nail_it/features/auth/presentation/widgets/auth_button.dart';
 import 'package:nail_it/features/auth/presentation/widgets/auth_field.dart';
@@ -63,6 +64,7 @@ class _SignInScreenState extends State<SignInScreen> {
           padding: const EdgeInsets.all(24.0),
           child: SafeArea(
               child: Form(
+                  key: formKey,
                   child: Center(
             child: SingleChildScrollView(
               child: Column(
@@ -134,6 +136,26 @@ class _SignInScreenState extends State<SignInScreen> {
                   AuthButton(
                     text: state is AuthLoading ? "Signing in..." : "Sign In",
                     onPressed: state is AuthLoading ? null : _submit,
+                  ),
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: state is AuthLoading
+                        ? null
+                        : () => context.read<AuthBloc>().add(
+                              const AuthOAuthRequested(AuthOAuthProvider.google),
+                            ),
+                    icon: const Icon(Icons.g_mobiledata, size: 28),
+                    label: const Text('Continue with Google'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: state is AuthLoading
+                        ? null
+                        : () => context.read<AuthBloc>().add(
+                              const AuthOAuthRequested(AuthOAuthProvider.apple),
+                            ),
+                    icon: const Icon(Icons.apple),
+                    label: const Text('Continue with Apple'),
                   ),
                   const SizedBox(height: 16),
                   Row(

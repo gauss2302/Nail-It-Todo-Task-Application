@@ -1,6 +1,8 @@
+import 'dart:convert';
+
 import 'package:nail_it/core/error/exception.dart';
-import 'package:nail_it/core/storage/secure_storage.dart';
 import 'package:nail_it/features/auth/data/models/user_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 abstract class AuthLocalDataSource {
   Future<UserModel> getCachedUser();
@@ -9,16 +11,17 @@ abstract class AuthLocalDataSource {
 }
 
 class AuthLocalDataSourceImpl implements AuthLocalDataSource {
-  final SecureStorage secureStorage;
-  AuthLocalDataSourceImpl({
-    required this.secureStorage,
-  });
+  AuthLocalDataSourceImpl({required SharedPreferences preferences})
+      : _prefs = preferences;
+
+  static const _userJsonKey = 'auth_cached_user_json';
+
+  final SharedPreferences _prefs;
+
   @override
   Future<void> cacheUser(UserModel user) async {
     try {
-      await secureStorage.setUserId(user.id);
-      await secureStorage.setUserEmail(user.email);
-      await secureStorage.setUserName(user.name);
+      await _prefs.setString(_userJsonKey, jsonEncode(user.toJson()));
     } catch (e) {
       throw CacheException(message: e.toString());
     }
@@ -27,7 +30,7 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
   @override
   Future<void> clearCachedUser() async {
     try {
-      await secureStorage.clearAuthData();
+      await _prefs.remove(_userJsonKey);
     } catch (e) {
       throw CacheException(message: e.toString());
     }
@@ -36,23 +39,14 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
   @override
   Future<UserModel> getCachedUser() async {
     try {
-      final userId = await secureStorage.getUserId();
-      final userEmail = await secureStorage.getUserEmail();
-      final userName = await secureStorage.getUserName();
-
-      if (userId == null || userEmail == null) {
+      final raw = _prefs.getString(_userJsonKey);
+      if (raw == null || raw.isEmpty) {
         throw CacheException(message: 'No cached user found');
       }
-
-      return UserModel(
-        id: userId,
-        username: '',
-        email: userEmail,
-        name: userName ?? '',
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      );
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      return UserModel.fromJson(map);
     } catch (e) {
+      if (e is CacheException) rethrow;
       throw CacheException(message: e.toString());
     }
   }
