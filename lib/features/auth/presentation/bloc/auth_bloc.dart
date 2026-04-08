@@ -36,6 +36,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthLogoutRequested>(_onAuthLogoutRequested);
     on<AuthRefreshRequested>(_onAuthRefreshRequested);
     on<AuthOAuthRequested>(_onAuthOAuthRequested);
+    on<AuthRefreshUserRequested>(_onAuthRefreshUserRequested);
   }
 
   final RegisterUser _userSignUp;
@@ -139,6 +140,24 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         (authResponse) => AuthAuthenticated(
           user: authResponse.user,
           token: authResponse.accessToken,
+        ),
+      ),
+    );
+  }
+
+  FutureOr<void> _onAuthRefreshUserRequested(
+    AuthRefreshUserRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    if (state is! AuthAuthenticated) return;
+
+    final userResult = await _getCurrentUser(NoParams());
+    userResult.fold(
+      (_) {},
+      (user) => emit(
+        AuthAuthenticated(
+          user: user,
+          token: (state as AuthAuthenticated).token,
         ),
       ),
     );

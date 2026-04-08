@@ -51,3 +51,6 @@ class AuthOAuthRequested extends AuthEvent {
   @override
   List<Object> get props => [provider];
 }
+
+/// Reloads user from Appwrite (account + merged profile document).
+class AuthRefreshUserRequested extends AuthEvent {}

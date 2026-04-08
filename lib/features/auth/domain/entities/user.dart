@@ -8,6 +8,9 @@ class User extends Equatable {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Appwrite Storage file id in the user uploads bucket (profile photo).
+  final String? avatarFileId;
+
   const User({
     required this.id,
     required this.username,
@@ -15,6 +18,7 @@ class User extends Equatable {
     required this.name,
     required this.createdAt,
     required this.updatedAt,
+    this.avatarFileId,
   });
 
   @override
@@ -25,5 +29,6 @@ class User extends Equatable {
         name,
         createdAt,
         updatedAt,
+        avatarFileId,
       ];
 }

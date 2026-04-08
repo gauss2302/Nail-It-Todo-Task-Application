@@ -20,4 +20,13 @@ abstract class StorageService {
     required String fileId,
     String? token,
   });
+
+  /// Resized image bytes for display (uses Appwrite image API).
+  Future<Uint8List> getFilePreview({
+    required String bucketId,
+    required String fileId,
+    int width,
+    int height,
+    String? token,
+  });
 }

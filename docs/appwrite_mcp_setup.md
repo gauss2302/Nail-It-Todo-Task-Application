@@ -54,6 +54,7 @@ The MCP server exposes tools dynamically; there is no fixed CLI string beyond co
 - `email` (string)
 - `name` (string)
 - `phone` (string, optional)
+- `avatarFileId` (string, optional) — Appwrite Storage file id for profile photo
 - `createdAt`, `updatedAt` (datetime string ISO)
 
 **subscriptions**:
