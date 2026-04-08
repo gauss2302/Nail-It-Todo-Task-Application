@@ -1,6 +1,6 @@
 import 'package:fpdart/fpdart.dart';
-import 'package:icons_plus/icons_plus.dart';
 import 'package:nail_it/core/error/failure.dart';
+import 'package:nail_it/features/auth/domain/entities/auth_oauth_provider.dart';
 import 'package:nail_it/features/auth/domain/entities/auth_response.dart';
 import 'package:nail_it/features/auth/domain/entities/user.dart';
 
@@ -22,4 +22,8 @@ abstract class AuthRepository {
   Future<Either<Failure, User>> getCurrentUser();
 
   Future<Either<Failure, AuthResponse>> refreshToken();
+
+  Future<Either<Failure, AuthResponse>> loginWithOAuth(
+    AuthOAuthProvider provider,
+  );
 }

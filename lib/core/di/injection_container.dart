@@ -1,99 +1,149 @@
-import 'package:dio/dio.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
-import 'package:nail_it/core/api/api_client.dart';
-import 'package:nail_it/core/api/api_constants.dart';
-import 'package:nail_it/core/api/interceptors/auth_interceptor.dart';
+import 'package:nail_it/core/appwrite/appwrite_dependency_container.dart';
+import 'package:nail_it/core/config/app_config.dart';
+import 'package:nail_it/core/logging/app_logger.dart';
 import 'package:nail_it/core/network/network_info.dart';
+import 'package:nail_it/core/services/analytics_service.dart';
+import 'package:nail_it/core/services/appwrite/appwrite_analytics_service.dart';
+import 'package:nail_it/core/services/appwrite/appwrite_auth_service.dart';
+import 'package:nail_it/core/services/appwrite/appwrite_database_service.dart';
+import 'package:nail_it/core/services/appwrite/appwrite_storage_service.dart';
+import 'package:nail_it/core/services/auth_service.dart';
+import 'package:nail_it/core/services/database_service.dart';
+import 'package:nail_it/core/services/network_service.dart';
+import 'package:nail_it/core/services/storage_service.dart';
+import 'package:nail_it/core/services/subscription_service.dart';
+import 'package:nail_it/core/services/unconfigured_appwrite_services.dart';
+import 'package:nail_it/core/services/user_service.dart';
 import 'package:nail_it/core/storage/secure_storage.dart';
 import 'package:nail_it/core/theme/theme_cubit/theme_cubit.dart';
+import 'package:nail_it/features/analytics/domain/repositories/analytics_repository.dart';
+import 'package:nail_it/features/analytics/data/repositories/analytics_repository_impl.dart';
 import 'package:nail_it/features/auth/data/datasources/auth_local_data_source.dart';
-import 'package:nail_it/features/auth/data/datasources/auth_remote_data_source.dart.dart';
+import 'package:nail_it/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:nail_it/features/auth/data/repositories/auth_repo_impl.dart';
 import 'package:nail_it/features/auth/domain/repositories/auth_repo.dart';
 import 'package:nail_it/features/auth/domain/usecases/get_current_user.dart';
 import 'package:nail_it/features/auth/domain/usecases/logout_user.dart';
+import 'package:nail_it/features/auth/domain/usecases/oauth_login.dart';
 import 'package:nail_it/features/auth/domain/usecases/refresh_token.dart';
 import 'package:nail_it/features/auth/domain/usecases/user_login.dart';
 import 'package:nail_it/features/auth/domain/usecases/user_signup.dart';
 import 'package:nail_it/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:nail_it/features/subscription/data/repositories/subscription_repository_impl.dart';
+import 'package:nail_it/features/subscription/domain/repositories/subscription_repository.dart';
+import 'package:nail_it/features/user/data/repositories/user_repository_impl.dart';
+import 'package:nail_it/features/user/domain/repositories/user_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 final sl = GetIt.instance;
 
 Future<void> init() async {
   await _registerCore();
   await _registerAuth();
-  await _registerTasks();
-
+  await _registerUserAndSubscription();
+  await _registerAnalytics();
 }
 
 Future<void> _registerCore() async {
-  // External dependencies
+  final prefs = await SharedPreferences.getInstance();
+  sl.registerSingleton<SharedPreferences>(prefs);
+
   sl.registerLazySingleton(() => InternetConnection());
-  sl.registerLazySingleton(() => const FlutterSecureStorage());
-  sl.registerLazySingleton(() => Dio());
-
-  // Core classes
   sl.registerLazySingleton<NetworkInfo>(() => NetworkInfoImpl(sl()));
-  sl.registerLazySingleton(() => SecureStorage(secureStorage: sl()));
-  sl.registerFactory(() => ThemeCubit());
 
-  // Circular dependency resolution for API client
-  // We need to register AuthRepository placeholder first
-  sl.registerLazySingletonAsync<AuthRepository>(() async {
-    return Future.value(AuthRepositoryImpl(
+  sl.registerLazySingleton<SecureStorage>(() => SecureStorage());
+
+  sl.registerLazySingleton<AppLogger>(() => const DefaultAppLogger());
+
+  if (AppConfig.isConfigured) {
+    sl.registerLazySingleton<AppwriteDependencyContainer>(
+      () => AppwriteDependencyContainer.fromConfig(),
+    );
+    sl.registerLazySingleton<AuthService>(
+      () => AppwriteAuthService(account: sl<AppwriteDependencyContainer>().account),
+    );
+    sl.registerLazySingleton<DatabaseService>(
+      () => AppwriteDatabaseService(databases: sl<AppwriteDependencyContainer>().databases),
+    );
+    sl.registerLazySingleton<StorageService>(
+      () => AppwriteStorageService(storage: sl<AppwriteDependencyContainer>().storage),
+    );
+  } else {
+    sl.registerLazySingleton<AuthService>(() => UnconfiguredAuthService());
+    sl.registerLazySingleton<DatabaseService>(() => UnconfiguredDatabaseService());
+    sl.registerLazySingleton<StorageService>(() => UnconfiguredStorageService());
+  }
+
+  sl.registerLazySingleton<NetworkService>(() => NetworkService());
+
+  sl.registerLazySingleton<UserRepository>(
+    () => UserRepositoryImpl(databaseService: sl()),
+  );
+  sl.registerLazySingleton<SubscriptionRepository>(
+    () => SubscriptionRepositoryImpl(databaseService: sl()),
+  );
+
+  sl.registerFactory(() => ThemeCubit());
+}
+
+Future<void> _registerAuth() async {
+  sl.registerLazySingleton<AuthRemoteDataSource>(
+    () => AuthRemoteDataSourceImpl(authService: sl()),
+  );
+  sl.registerLazySingleton<AuthLocalDataSource>(
+    () => AuthLocalDataSourceImpl(preferences: sl()),
+  );
+
+  sl.registerLazySingleton<AuthRepository>(
+    () => AuthRepositoryImpl(
       remoteDataSource: sl(),
       localDataSource: sl(),
       networkInfo: sl(),
       secureStorage: sl(),
-    ));
-  });
-
-  // Register auth interceptor with placeholder repository
-  sl.registerLazySingleton<AuthInterceptor>(() => AuthInterceptor(
-    secureStorage: sl(),
-    authRepository: sl.getAsync<AuthRepository>(),
-  ));
-
-  // API Client
-  sl.registerLazySingleton<ApiClient>(() => ApiClient(
-    baseUrl: ApiConstants.baseUrl,
-    dio: sl(),
-    authInterceptor: sl(),
-  ));
-}
-
-Future<void> _registerAuth() async {
-  // Data sources
-  sl.registerLazySingleton<AuthRemoteDataSource>(
-        () => AuthRemoteDataSourceImpl(apiClient: sl()),
-  );
-  sl.registerLazySingleton<AuthLocalDataSource>(
-        () => AuthLocalDataSourceImpl(secureStorage: sl()),
+    ),
   );
 
-  // Repository implementation
-  // This will be created when the async placeholder is resolved
-  await sl.isReady<AuthRepository>();
-
-  // Use cases
   sl.registerLazySingleton(() => LoginUser(sl()));
   sl.registerLazySingleton(() => RegisterUser(sl()));
   sl.registerLazySingleton(() => LogoutUser(sl()));
   sl.registerLazySingleton(() => GetCurrentUser(authRepository: sl()));
   sl.registerLazySingleton(() => RefreshToken(sl()));
+  sl.registerLazySingleton(() => OAuthLogin(sl()));
 
-  // BLoC
-  sl.registerFactory(() => AuthBloc(
-    userSignUp: sl(),
-    userLogin: sl(),
-    logoutUser: sl(),
-    getCurrentUser: sl(),
-    refreshToken: sl(),
-  ));
+  sl.registerFactory(
+    () => AuthBloc(
+      userSignUp: sl(),
+      userLogin: sl(),
+      logoutUser: sl(),
+      getCurrentUser: sl(),
+      refreshToken: sl(),
+      oauthLogin: sl(),
+    ),
+  );
 }
 
-Future<void> _registerTasks() async {
-  // Register task-related dependencies here
+Future<void> _registerUserAndSubscription() async {
+  sl.registerLazySingleton<UserService>(
+    () => UserServiceImpl(userRepository: sl()),
+  );
+  sl.registerLazySingleton<SubscriptionService>(
+    () => SubscriptionServiceImpl(subscriptionRepository: sl()),
+  );
+}
+
+Future<void> _registerAnalytics() async {
+  sl.registerLazySingleton<AnalyticsRepository>(
+    () => AnalyticsRepositoryImpl(
+      databaseService: sl(),
+      logger: sl(),
+    ),
+  );
+  sl.registerLazySingleton<AnalyticsService>(
+    () => AppwriteAnalyticsService(
+      analyticsRepository: sl(),
+      logger: sl(),
+    ),
+  );
 }

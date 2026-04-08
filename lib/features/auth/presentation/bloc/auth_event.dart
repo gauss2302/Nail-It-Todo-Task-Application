@@ -42,3 +42,12 @@ class AuthRegisterRequested extends AuthEvent {
 class AuthLogoutRequested extends AuthEvent {}
 
 class AuthRefreshRequested extends AuthEvent {}
+
+class AuthOAuthRequested extends AuthEvent {
+  final AuthOAuthProvider provider;
+
+  const AuthOAuthRequested(this.provider);
+
+  @override
+  List<Object> get props => [provider];
+}
