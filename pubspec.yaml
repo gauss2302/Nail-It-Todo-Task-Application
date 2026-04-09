@@ -55,6 +55,7 @@ dependencies:
   salomon_bottom_bar: ^3.3.2
   flutter_slidable: ^3.1.2
   flutter_animate: ^4.5.2
+  uuid: ^4.5.1
 
 dev_dependencies:
   flutter_test:
