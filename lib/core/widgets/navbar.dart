@@ -33,14 +33,21 @@ class BottomNavBar extends StatelessWidget {
             SalomonBottomBarItem(
               icon: const Icon(Icons.home_outlined),
               activeIcon: const Icon(Icons.home_rounded),
-              title: const Text('Home'),
+              title: const Text('Главная'),
+              selectedColor: AppColors.teal,
+              unselectedColor: scheme.onSurface.withOpacity(0.45),
+            ),
+            SalomonBottomBarItem(
+              icon: const Icon(Icons.check_circle_outline_rounded),
+              activeIcon: const Icon(Icons.check_circle_rounded),
+              title: const Text('Задачи'),
               selectedColor: AppColors.teal,
               unselectedColor: scheme.onSurface.withOpacity(0.45),
             ),
             SalomonBottomBarItem(
               icon: const Icon(Icons.person_outline_rounded),
               activeIcon: const Icon(Icons.person_rounded),
-              title: const Text('Profile'),
+              title: const Text('Профиль'),
               selectedColor: AppColors.teal,
               unselectedColor: scheme.onSurface.withOpacity(0.45),
             ),
@@ -52,7 +59,11 @@ class BottomNavBar extends StatelessWidget {
 
   int _selectedIndex(BuildContext context) {
     final location = GoRouterState.of(context).uri.path;
-    if (location.startsWith(AppRoutes.profile)) return 1;
+    if (location.startsWith(AppRoutes.profile)) return 2;
+    if (location.startsWith(AppRoutes.tasks) ||
+        location.startsWith(AppRoutes.planningTips)) {
+      return 1;
+    }
     return 0;
   }
 
@@ -63,6 +74,9 @@ class BottomNavBar extends StatelessWidget {
         context.go(AppRoutes.home);
         break;
       case 1:
+        context.go(AppRoutes.tasks);
+        break;
+      case 2:
         context.go(AppRoutes.profile);
         break;
     }

@@ -47,8 +47,11 @@ class DrawerMenu extends StatelessWidget {
                           size: 24,
                           color: scheme.primary,
                         ),
-                        title: const Text('My tasks'),
-                        onTap: () => Navigator.pop(context),
+                        title: const Text('Задачи'),
+                        onTap: () {
+                          context.go(AppRoutes.tasks);
+                          Navigator.pop(context);
+                        },
                       ),
                       ListTile(
                         leading: Icon(
@@ -56,8 +59,11 @@ class DrawerMenu extends StatelessWidget {
                           size: 24,
                           color: scheme.primary,
                         ),
-                        title: const Text('Add task'),
-                        onTap: () => Navigator.pop(context),
+                        title: const Text('Советы по планированию'),
+                        onTap: () {
+                          context.go(AppRoutes.planningTips);
+                          Navigator.pop(context);
+                        },
                       ),
                     ],
                     ListTile(

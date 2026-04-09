@@ -8,6 +8,8 @@ import 'package:nail_it/core/theme/app_colors.dart';
 import 'package:nail_it/core/widgets/appbar.dart';
 import 'package:nail_it/core/widgets/drawer.dart';
 import 'package:nail_it/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:nail_it/features/tasks/domain/entities/gamification_stats.dart';
+import 'package:nail_it/features/tasks/presentation/bloc/task_bloc.dart';
 import 'package:nail_it/shared/widgets/profile_avatar.dart';
 
 class MyHomeScreen extends StatelessWidget {
@@ -28,10 +30,7 @@ class MyHomeScreen extends StatelessWidget {
               return const Center(child: CircularProgressIndicator());
             }
             if (state is AuthAuthenticated) {
-              return _AuthenticatedHome(
-                state: state,
-                scheme: scheme,
-              );
+              return _AuthenticatedHome(state: state);
             }
             if (state is AuthFailure) {
               return _ErrorBody(message: state.message);
@@ -45,16 +44,14 @@ class MyHomeScreen extends StatelessWidget {
 }
 
 class _AuthenticatedHome extends StatelessWidget {
-  const _AuthenticatedHome({
-    required this.state,
-    required this.scheme,
-  });
+  const _AuthenticatedHome({required this.state});
 
   final AuthAuthenticated state;
-  final ColorScheme scheme;
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -62,140 +59,152 @@ class _AuthenticatedHome extends StatelessWidget {
             .animate()
             .fadeIn(duration: 350.ms, curve: Curves.easeOutCubic)
             .slideY(begin: 0.06, end: 0),
-        const SizedBox(height: 28),
-        Text(
-          'Your spots',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: scheme.onSurface,
-              ),
-        )
-            .animate()
-            .fadeIn(delay: 100.ms, duration: 300.ms),
-        const SizedBox(height: 12),
-        Expanded(
-          child: ListView.separated(
-            itemCount: 3,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              return Slidable(
-                key: ValueKey(index),
-                startActionPane: ActionPane(
-                  motion: const DrawerMotion(),
-                  extentRatio: 0.28,
-                  children: [
-                    SlidableAction(
-                      onPressed: (_) {},
-                      backgroundColor: AppColors.teal,
-                      foregroundColor: Colors.white,
-                      icon: Icons.edit_rounded,
-                      label: 'Edit',
-                    ),
-                  ],
-                ),
-                endActionPane: ActionPane(
-                  motion: const StretchMotion(),
-                  children: [
-                    SlidableAction(
-                      onPressed: (_) {},
-                      backgroundColor: AppColors.rose,
-                      foregroundColor: Colors.white,
-                      icon: Icons.delete_outline_rounded,
-                      label: 'Remove',
-                    ),
-                  ],
-                ),
-                child: Material(
-                  color: scheme.surface,
-                  elevation: 0,
-                  borderRadius: BorderRadius.circular(16),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () {},
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
+        const SizedBox(height: 20),
+        BlocBuilder<TaskBloc, TaskState>(
+          builder: (context, taskState) {
+            if (taskState is! TaskLoaded) {
+              return const SizedBox(
+                height: 72,
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            final stats = taskState.stats;
+            final open = taskState.openTasks.take(3).toList();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _MiniXpRow(stats: stats)
+                    .animate()
+                    .fadeIn(delay: 80.ms, duration: 300.ms),
+                const SizedBox(height: 20),
+                Text(
+                  'Ближайшие задачи',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: scheme.onSurface,
                       ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: AppColors.sand.withOpacity(0.35),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Icon(
-                              Icons.restaurant_rounded,
-                              color: AppColors.ink.withOpacity(0.85),
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+                const SizedBox(height: 10),
+                if (open.isEmpty)
+                  Text(
+                    'Пока пусто — откройте «Задачи» и добавьте один маленький шаг.',
+                    style: TextStyle(
+                      color: scheme.onSurface.withOpacity(0.6),
+                      height: 1.4,
+                    ),
+                  )
+                else
+                  ...open.asMap().entries.map(
+                        (e) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Slidable(
+                            key: ValueKey(e.value.id),
+                            endActionPane: ActionPane(
+                              motion: const DrawerMotion(),
                               children: [
-                                Text(
-                                  'Spot ${index + 1}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Tap or swipe for actions',
-                                  style: TextStyle(
-                                    color: scheme.onSurface.withOpacity(0.55),
-                                    fontSize: 13,
-                                  ),
+                                SlidableAction(
+                                  onPressed: (_) => context
+                                      .read<TaskBloc>()
+                                      .add(TaskDeleted(e.value.id)),
+                                  backgroundColor: AppColors.rose,
+                                  foregroundColor: Colors.white,
+                                  icon: Icons.delete_outline_rounded,
+                                  label: 'Удалить',
                                 ),
                               ],
                             ),
-                          ),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            color: scheme.onSurface.withOpacity(0.35),
-                          ),
-                        ],
+                            child: Material(
+                              color: scheme.surface,
+                              borderRadius: BorderRadius.circular(14),
+                              child: ListTile(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                leading: Icon(
+                                  Icons.radio_button_unchecked_rounded,
+                                  color: AppColors.teal,
+                                ),
+                                title: Text(
+                                  e.value.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                subtitle: e.value.nextStepHint != null
+                                    ? Text(
+                                        'Шаг: ${e.value.nextStepHint}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      )
+                                    : null,
+                                onTap: () => context.go(AppRoutes.tasks),
+                              ),
+                            ),
+                          )
+                              .animate()
+                              .fadeIn(
+                                delay: (100 + e.key * 60).ms,
+                                duration: 280.ms,
+                              )
+                              .slideX(begin: 0.03, end: 0),
+                        ),
+                      ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => context.push(AppRoutes.planningTips),
+                        child: const Text('Как планировать'),
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => context.go(AppRoutes.tasks),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.teal,
+                          foregroundColor: Colors.white,
+                        ),
+                        child: const Text('Задачи'),
+                      ),
+                    ),
+                  ],
                 ),
-              )
-                  .animate()
-                  .fadeIn(
-                    delay: (120 + index * 70).ms,
-                    duration: 320.ms,
-                  )
-                  .slideX(
-                    begin: 0.04,
-                    end: 0,
-                    delay: (120 + index * 70).ms,
-                    duration: 320.ms,
-                    curve: Curves.easeOutCubic,
-                  );
-            },
-          ),
+              ],
+            );
+          },
         ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: () {},
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Add a spot'),
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.teal,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+      ],
+    );
+  }
+}
+
+class _MiniXpRow extends StatelessWidget {
+  const _MiniXpRow({required this.stats});
+
+  final GamificationStats stats;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        color: AppColors.teal.withOpacity(0.12),
+        border: Border.all(color: AppColors.teal.withOpacity(0.25)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.stars_rounded, color: AppColors.teal),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Уровень ${stats.level} · ${stats.xp} XP · серия ${stats.streakDays} дн.',
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
-        )
-            .animate()
-            .fadeIn(delay: 400.ms)
-            .shimmer(delay: 900.ms, duration: 1200.ms, color: Colors.white24),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -207,7 +216,6 @@ class _HeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final name = state.user.name.isNotEmpty
         ? state.user.name
         : state.user.username;

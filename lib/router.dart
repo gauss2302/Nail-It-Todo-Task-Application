@@ -8,12 +8,16 @@ import 'package:nail_it/features/auth/presentation/pages/sign_in_screen.dart';
 import 'package:nail_it/features/auth/presentation/pages/sign_up_screen.dart';
 import 'package:nail_it/features/home/presentation/pages/home_screen.dart';
 import 'package:nail_it/features/profile/presentation/pages/my_profile_screen.dart';
+import 'package:nail_it/features/tasks/presentation/pages/planning_adhd_screen.dart';
+import 'package:nail_it/features/tasks/presentation/pages/task_screen.dart';
 
 /// Route path constants and deep-link friendly names.
 abstract class AppRoutes {
   static const login = '/login';
   static const register = '/register';
   static const home = '/';
+  static const tasks = '/tasks';
+  static const planningTips = '/planning-tips';
   static const profile = '/profile';
 }
 
@@ -68,9 +72,19 @@ class AppRouter {
                   builder: (context, state) => const MyHomeScreen(),
                 ),
                 GoRoute(
+                  path: AppRoutes.tasks,
+                  name: 'tasks',
+                  builder: (context, state) => const TaskScreen(),
+                ),
+                GoRoute(
                   path: AppRoutes.profile,
                   name: 'profile',
                   builder: (context, state) => const MyProfilePage(),
+                ),
+                GoRoute(
+                  path: AppRoutes.planningTips,
+                  name: 'planningTips',
+                  builder: (context, state) => const PlanningAdhdScreen(),
                 ),
               ],
             ),

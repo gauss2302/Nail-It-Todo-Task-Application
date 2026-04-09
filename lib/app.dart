@@ -9,6 +9,7 @@ import 'package:nail_it/core/theme/theme.dart';
 import 'package:nail_it/core/theme/theme_cubit/theme_cubit.dart';
 import 'package:nail_it/features/analytics/presentation/cubit/analytics_cubit.dart';
 import 'package:nail_it/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:nail_it/features/tasks/presentation/bloc/task_bloc.dart';
 import 'package:nail_it/router.dart';
 
 /// Root widget: theme, auth, and [GoRouter] with auth-aware redirects.
@@ -50,6 +51,7 @@ class _NailItAppState extends State<NailItApp> {
           value: di.sl<AuthBloc>()..add(AuthCheckRequested()),
         ),
         BlocProvider.value(value: di.sl<AnalyticsCubit>()),
+        BlocProvider.value(value: di.sl<TaskBloc>()),
       ],
       child: AuthSideEffects(
         child: BlocBuilder<ThemeCubit, ThemeMode>(

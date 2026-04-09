@@ -32,6 +32,10 @@ import 'package:nail_it/features/auth/domain/usecases/refresh_token.dart';
 import 'package:nail_it/features/auth/domain/usecases/user_login.dart';
 import 'package:nail_it/features/auth/domain/usecases/user_signup.dart';
 import 'package:nail_it/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:nail_it/features/tasks/data/datasources/task_local_data_source.dart';
+import 'package:nail_it/features/tasks/data/repositories/task_repository_impl.dart';
+import 'package:nail_it/features/tasks/domain/repositories/task_repository.dart';
+import 'package:nail_it/features/tasks/presentation/bloc/task_bloc.dart';
 import 'package:nail_it/features/subscription/data/repositories/subscription_repository_impl.dart';
 import 'package:nail_it/features/subscription/domain/repositories/subscription_repository.dart';
 import 'package:nail_it/features/user/data/repositories/user_media_repository_impl.dart';
@@ -101,6 +105,16 @@ Future<void> _registerCore() async {
   );
 
   sl.registerFactory(() => ThemeCubit());
+
+  sl.registerLazySingleton<TaskLocalDataSource>(
+    () => TaskLocalDataSourceImpl(sl()),
+  );
+  sl.registerLazySingleton<TaskRepository>(
+    () => TaskRepositoryImpl(local: sl()),
+  );
+  sl.registerLazySingleton(
+    () => TaskBloc(repository: sl())..add(const TaskLoadRequested()),
+  );
 }
 
 Future<void> _registerAuth() async {
