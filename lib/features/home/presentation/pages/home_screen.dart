@@ -1,264 +1,355 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nail_it/core/routes/routes.dart';
-import 'package:nail_it/core/theme/app_pallete.dart';
+import 'package:nail_it/core/theme/app_colors.dart';
 import 'package:nail_it/core/widgets/appbar.dart';
 import 'package:nail_it/core/widgets/drawer.dart';
 import 'package:nail_it/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:nail_it/shared/widgets/profile_avatar.dart';
 
-class MyHomeScreen extends StatefulWidget {
+class MyHomeScreen extends StatelessWidget {
   const MyHomeScreen({super.key});
 
   @override
-  State<MyHomeScreen> createState() => _MyHomeScreenState();
-}
-
-class _MyHomeScreenState extends State<MyHomeScreen> {
-  @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      appBar: const UpperBar(
-        appbartitle: 'K E T U  R E S T A U R A N T',
-      ),
+      appBar: const UpperBar(appbartitle: 'Today'),
       drawer: const DrawerMenu(),
       body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: BlocBuilder<AuthBloc, AuthState>(
           builder: (context, state) {
             if (state is AuthLoading) {
-              return const Center(
-                child: CircularProgressIndicator(),
-              );
-            } else if (state is AuthAuthenticated) {
-              return _buildAuthenticatedContent(context, state);
-            } else if (state is AuthFailure) {
-              return _buildErrorContent(context, state);
-            } else {
-              return _buildUnauthenticatedContent(context);
+              return const Center(child: CircularProgressIndicator());
             }
+            if (state is AuthAuthenticated) {
+              return _AuthenticatedHome(
+                state: state,
+                scheme: scheme,
+              );
+            }
+            if (state is AuthFailure) {
+              return _ErrorBody(message: state.message);
+            }
+            return const _LoginPrompt();
           },
         ),
       ),
     );
   }
+}
 
-  Widget _buildAuthenticatedContent(BuildContext context, AuthAuthenticated state) {
+class _AuthenticatedHome extends StatelessWidget {
+  const _AuthenticatedHome({
+    required this.state,
+    required this.scheme,
+  });
+
+  final AuthAuthenticated state;
+  final ColorScheme scheme;
+
+  @override
+  Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          elevation: 4,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+        _HeroCard(state: state)
+            .animate()
+            .fadeIn(duration: 350.ms, curve: Curves.easeOutCubic)
+            .slideY(begin: 0.06, end: 0),
+        const SizedBox(height: 28),
+        Text(
+          'Your spots',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
+              ),
+        )
+            .animate()
+            .fadeIn(delay: 100.ms, duration: 300.ms),
+        const SizedBox(height: 12),
+        Expanded(
+          child: ListView.separated(
+            itemCount: 3,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              return Slidable(
+                key: ValueKey(index),
+                startActionPane: ActionPane(
+                  motion: const DrawerMotion(),
+                  extentRatio: 0.28,
                   children: [
-                    CircleAvatar(
-                      radius: 40,
-                      backgroundColor: AppPallete.gradient1,
-                      child: Text(
-                        state.user.name.isNotEmpty
-                            ? state.user.name[0].toUpperCase()
-                            : (state.user.username.isNotEmpty ? state.user.username[0].toUpperCase() : 'U'),
-                        style: const TextStyle(
-                          fontSize: 30,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
+                    SlidableAction(
+                      onPressed: (_) {},
+                      backgroundColor: AppColors.teal,
+                      foregroundColor: Colors.white,
+                      icon: Icons.edit_rounded,
+                      label: 'Edit',
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  ],
+                ),
+                endActionPane: ActionPane(
+                  motion: const StretchMotion(),
+                  children: [
+                    SlidableAction(
+                      onPressed: (_) {},
+                      backgroundColor: AppColors.rose,
+                      foregroundColor: Colors.white,
+                      icon: Icons.delete_outline_rounded,
+                      label: 'Remove',
+                    ),
+                  ],
+                ),
+                child: Material(
+                  color: scheme.surface,
+                  elevation: 0,
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () {},
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      child: Row(
                         children: [
-                          Text(
-                            'Welcome back,',
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Colors.grey[600],
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: AppColors.sand.withOpacity(0.35),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.restaurant_rounded,
+                              color: AppColors.ink.withOpacity(0.85),
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            state.user.name.isNotEmpty ? state.user.name : state.user.username,
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Spot ${index + 1}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Tap or swipe for actions',
+                                  style: TextStyle(
+                                    color: scheme.onSurface.withOpacity(0.55),
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            state.user.email,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.grey[600],
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: scheme.onSurface.withOpacity(0.35),
                           ),
                         ],
                       ),
                     ),
-                  ],
+                  ),
+                ),
+              )
+                  .animate()
+                  .fadeIn(
+                    delay: (120 + index * 70).ms,
+                    duration: 320.ms,
+                  )
+                  .slideX(
+                    begin: 0.04,
+                    end: 0,
+                    delay: (120 + index * 70).ms,
+                    duration: 320.ms,
+                    curve: Curves.easeOutCubic,
+                  );
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: () {},
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Add a spot'),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.teal,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        )
+            .animate()
+            .fadeIn(delay: 400.ms)
+            .shimmer(delay: 900.ms, duration: 1200.ms, color: Colors.white24),
+      ],
+    );
+  }
+}
+
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.state});
+
+  final AuthAuthenticated state;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final name = state.user.name.isNotEmpty
+        ? state.user.name
+        : state.user.username;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          colors: [
+            AppColors.teal,
+            AppColors.ink.withOpacity(0.92),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.teal.withOpacity(0.35),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          ProfileAvatar(
+            name: state.user.name,
+            username: state.user.username,
+            avatarFileId: state.user.avatarFileId,
+            radius: 36,
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Welcome back',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.85),
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  name,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  state.user.email,
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.8),
+                    fontSize: 13,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 24),
-        const Text(
-          'Your Restaurants',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 16),
-        _buildRestaurantList(),
-        const SizedBox(height: 24),
-        Center(
-          child: ElevatedButton.icon(
-            onPressed: () {
-              // Navigate to restaurant creation page
-              // Add this route when implementing restaurant creation
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppPallete.gradient1,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            ),
-            icon: const Icon(Icons.add),
-            label: const Text('Add New Restaurant'),
-          ),
-        ),
-        const SizedBox(height: 24),
-        Center(
-          child: TextButton(
-            onPressed: () {
-              context.read<AuthBloc>().add(AuthLogoutRequested());
-            },
-            child: const Text(
-              'Logout',
-              style: TextStyle(
-                color: AppPallete.gradient1,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildRestaurantList() {
-    // This is a placeholder for restaurant data - you would replace with real data
-    return Expanded(
-      child: ListView.builder(
-        itemCount: 3, // Replace with actual restaurant count
-        itemBuilder: (context, index) {
-          return Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: AppPallete.gradient1.withOpacity(0.2),
-                child: Icon(
-                  Icons.restaurant,
-                  color: AppPallete.gradient1,
-                ),
-              ),
-              title: Text('Restaurant ${index + 1}'),
-              subtitle: const Text('Location • Type'),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-              onTap: () {
-                // Navigate to restaurant details
-              },
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildErrorContent(BuildContext context, AuthFailure state) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(
-            Icons.error_outline,
-            size: 80,
-            color: AppPallete.errorColor,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Error: ${state.message}',
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: () {
-              context.read<AuthBloc>().add(AuthCheckRequested());
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppPallete.gradient1,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Retry'),
-          ),
-          const SizedBox(height: 12),
-          TextButton(
-            onPressed: () {
-              context.go(AppRoutes.login);
-            },
-            child: const Text('Back to Login'),
+          Icon(
+            Icons.waving_hand_rounded,
+            color: AppColors.sand,
+            size: 28,
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildUnauthenticatedContent(BuildContext context) {
+class _ErrorBody extends StatelessWidget {
+  const _ErrorBody({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
-            Icons.lock_outline,
-            size: 80,
-            color: AppPallete.gradient1,
+          Icon(Icons.error_outline_rounded, size: 64, color: AppColors.rose),
+          const SizedBox(height: 16),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: () =>
+                context.read<AuthBloc>().add(AuthCheckRequested()),
+            child: const Text('Retry'),
+          ),
+          TextButton(
+            onPressed: () => context.go(AppRoutes.login),
+            child: const Text('Back to login'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LoginPrompt extends StatelessWidget {
+  const _LoginPrompt();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.lock_outline_rounded,
+            size: 72,
+            color: AppColors.teal.withOpacity(0.75),
           ),
           const SizedBox(height: 16),
           const Text(
-            'You need to be logged in to access this page',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
+            'Sign in to see your dashboard',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: () {
-              context.go(AppRoutes.login);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppPallete.gradient1,
+          FilledButton(
+            onPressed: () => context.go(AppRoutes.login),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.teal,
               foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
             ),
-            child: const Text('Go to Login'),
+            child: const Text('Go to login'),
           ),
         ],
       ),

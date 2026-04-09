@@ -5,11 +5,14 @@ import 'package:nail_it/core/network/network_info.dart';
 import 'package:nail_it/core/storage/secure_storage.dart';
 import 'package:nail_it/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:nail_it/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:nail_it/features/auth/data/models/auth_response_model.dart';
 import 'package:nail_it/features/auth/data/models/user_model.dart';
 import 'package:nail_it/features/auth/domain/entities/auth_oauth_provider.dart';
 import 'package:nail_it/features/auth/domain/entities/auth_response.dart';
 import 'package:nail_it/features/auth/domain/entities/user.dart';
 import 'package:nail_it/features/auth/domain/repositories/auth_repo.dart';
+import 'package:nail_it/features/user/domain/entities/user_profile_data.dart';
+import 'package:nail_it/features/user/domain/repositories/user_repository.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl({
@@ -17,12 +20,31 @@ class AuthRepositoryImpl implements AuthRepository {
     required this.localDataSource,
     required this.networkInfo,
     required this.secureStorage,
+    required this.userRepository,
   });
 
   final AuthRemoteDataSource remoteDataSource;
   final AuthLocalDataSource localDataSource;
   final NetworkInfo networkInfo;
   final SecureStorage secureStorage;
+  final UserRepository userRepository;
+
+  Future<User> _mergeProfile(User user) async {
+    final profileResult = await userRepository.getUserProfileData(user.id);
+    return profileResult.fold(
+      (_) => user,
+      (UserProfileData? data) {
+        if (data == null) return user;
+        final base = _toUserModel(user);
+        return base.copyWith(
+          avatarFileId: data.avatarFileId ?? base.avatarFileId,
+          name: (data.displayName != null && data.displayName!.isNotEmpty)
+              ? data.displayName!
+              : base.name,
+        );
+      },
+    );
+  }
 
   @override
   Future<Either<Failure, User>> getCurrentUser() async {
@@ -35,9 +57,10 @@ class AuthRepositoryImpl implements AuthRepository {
       if (await networkInfo.isConnected) {
         try {
           final user = await remoteDataSource.getCurrentUser();
-          final userModel = _toUserModel(user);
+          final merged = await _mergeProfile(user);
+          final userModel = _toUserModel(merged);
           await localDataSource.cacheUser(userModel);
-          return Right(user);
+          return Right(merged);
         } on UnauthorizedException {
           await secureStorage.clearAuthData();
           await localDataSource.clearCachedUser();
@@ -76,8 +99,8 @@ class AuthRepositoryImpl implements AuthRepository {
         email: email,
         password: password,
       );
-      await _persistSession(authResponse);
-      return Right(authResponse);
+      final persisted = await _persistSession(authResponse);
+      return Right(persisted);
     } on UnauthorizedException catch (e) {
       return Left(UnauthorizedFailure(e.message));
     } on ServerException catch (e) {
@@ -110,8 +133,8 @@ class AuthRepositoryImpl implements AuthRepository {
     }
     try {
       final authResponse = await remoteDataSource.refreshToken();
-      await _persistSession(authResponse);
-      return Right(authResponse);
+      final persisted = await _persistSession(authResponse);
+      return Right(persisted);
     } on UnauthorizedException catch (e) {
       await localDataSource.clearCachedUser();
       await secureStorage.clearAuthData();
@@ -132,8 +155,8 @@ class AuthRepositoryImpl implements AuthRepository {
     }
     try {
       final authResponse = await remoteDataSource.loginWithOAuth(provider);
-      await _persistSession(authResponse);
-      return Right(authResponse);
+      final persisted = await _persistSession(authResponse);
+      return Right(persisted);
     } on UnauthorizedException catch (e) {
       return Left(UnauthorizedFailure(e.message));
     } on ServerException catch (e) {
@@ -159,8 +182,8 @@ class AuthRepositoryImpl implements AuthRepository {
         password: password,
         name: name,
       );
-      await _persistSession(authResponse);
-      return Right(authResponse);
+      final persisted = await _persistSession(authResponse);
+      return Right(persisted);
     } on ConflictException catch (e) {
       return Left(ConflictFailure(e.message));
     } on ServerException catch (e) {
@@ -170,13 +193,20 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  Future<void> _persistSession(AuthResponse authResponse) async {
+  Future<AuthResponse> _persistSession(AuthResponse authResponse) async {
     await secureStorage.setAccessToken(authResponse.accessToken);
-    final userModel = _toUserModel(authResponse.user);
+    final merged = await _mergeProfile(authResponse.user);
+    final userModel = _toUserModel(merged);
     await localDataSource.cacheUser(userModel);
     await secureStorage.setUserId(userModel.id);
     await secureStorage.setUserEmail(userModel.email);
     await secureStorage.setUserName(userModel.name);
+    return AuthResponseModel(
+      user: userModel,
+      accessToken: authResponse.accessToken,
+      expiresIn: authResponse.expiresIn,
+      refreshToken: authResponse.refreshToken,
+    );
   }
 
   UserModel _toUserModel(User user) {
@@ -188,6 +218,7 @@ class AuthRepositoryImpl implements AuthRepository {
       name: user.name,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
+      avatarFileId: user.avatarFileId,
     );
   }
 }

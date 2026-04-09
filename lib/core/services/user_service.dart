@@ -9,6 +9,7 @@ abstract class UserService {
     required String email,
     required String name,
     String? phone,
+    String? avatarFileId,
   });
 }
 
@@ -24,12 +25,14 @@ class UserServiceImpl implements UserService {
     required String email,
     required String name,
     String? phone,
+    String? avatarFileId,
   }) {
     return _repo.upsertCurrentUserProfile(
       userId: userId,
       email: email,
       name: name,
       phone: phone,
+      avatarFileId: avatarFileId,
     );
   }
 }

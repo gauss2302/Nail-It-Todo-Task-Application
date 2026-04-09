@@ -8,6 +8,7 @@ class UserModel extends User {
     required super.name,
     required super.createdAt,
     required super.updatedAt,
+    super.avatarFileId,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -18,6 +19,7 @@ class UserModel extends User {
       name: json['name'] ?? '',
       createdAt: json['createdAt'] != null ? DateTime.parse(json['createdAt']) : DateTime.now(),
       updatedAt: json['updatedAt'] != null ? DateTime.parse(json['updatedAt']) : DateTime.now(),
+      avatarFileId: json['avatarFileId'] as String?,
     );
   }
 
@@ -29,6 +31,7 @@ class UserModel extends User {
       'name': name,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
+      if (avatarFileId != null) 'avatarFileId': avatarFileId,
     };
   }
 
@@ -39,6 +42,7 @@ class UserModel extends User {
     String? name,
     DateTime? createdAt,
     DateTime? updatedAt,
+    String? avatarFileId,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -47,6 +51,7 @@ class UserModel extends User {
       name: name ?? this.name,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      avatarFileId: avatarFileId ?? this.avatarFileId,
     );
   }
 }

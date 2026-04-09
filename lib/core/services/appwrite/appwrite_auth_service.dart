@@ -117,6 +117,7 @@ class AppwriteAuthService implements AuthService {
       name: name,
       createdAt: DateTime.tryParse(created) ?? DateTime.now(),
       updatedAt: DateTime.tryParse(updated) ?? DateTime.now(),
+      avatarFileId: null,
     );
   }
 }

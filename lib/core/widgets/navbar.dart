@@ -1,51 +1,63 @@
-import 'package:custom_navigation_bar/custom_navigation_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:line_icons/line_icon.dart';
 import 'package:nail_it/core/routes/routes.dart';
-import 'package:nail_it/core/theme/app_pallete.dart';
-import 'package:nail_it/core/theme/fonts.dart';
+import 'package:nail_it/core/theme/app_colors.dart';
+import 'package:salomon_bottom_bar/salomon_bottom_bar.dart';
+
 class BottomNavBar extends StatelessWidget {
   const BottomNavBar({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return BottomNavigationBar(
-      currentIndex: _calculateSelectedIndex(context),
-      onTap: (index) => _onItemTapped(index, context),
-      backgroundColor: AppPallete.gradient1,
-      selectedItemColor: Colors.white,
-      unselectedItemColor: Colors.white.withOpacity(0.5),
-      type: BottomNavigationBarType.fixed,
-      items: const [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.home),
-          label: 'Home',
+    final scheme = Theme.of(context).colorScheme;
+    final idx = _selectedIndex(context);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.ink.withOpacity(0.08),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SalomonBottomBar(
+          currentIndex: idx,
+          onTap: (i) => _onTap(context, i),
+          items: [
+            SalomonBottomBarItem(
+              icon: const Icon(Icons.home_outlined),
+              activeIcon: const Icon(Icons.home_rounded),
+              title: const Text('Home'),
+              selectedColor: AppColors.teal,
+              unselectedColor: scheme.onSurface.withOpacity(0.45),
+            ),
+            SalomonBottomBarItem(
+              icon: const Icon(Icons.person_outline_rounded),
+              activeIcon: const Icon(Icons.person_rounded),
+              title: const Text('Profile'),
+              selectedColor: AppColors.teal,
+              unselectedColor: scheme.onSurface.withOpacity(0.45),
+            ),
+          ],
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.person),
-          label: 'Profile',
-        ),
-      ],
+      ),
     );
   }
 
-  int _calculateSelectedIndex(BuildContext context) {
-    final String location = GoRouterState.of(context).location;
-    if (location.startsWith(AppRoutes.home)) {
-      return 0;
-    }
-    if (location.startsWith(AppRoutes.profile)) {
-      return 1;
-    }
+  int _selectedIndex(BuildContext context) {
+    final location = GoRouterState.of(context).uri.path;
+    if (location.startsWith(AppRoutes.profile)) return 1;
     return 0;
   }
 
-  void _onItemTapped(int index, BuildContext context) {
-    // Add haptic feedback
+  void _onTap(BuildContext context, int index) {
     HapticFeedback.lightImpact();
-
     switch (index) {
       case 0:
         context.go(AppRoutes.home);
@@ -57,20 +69,18 @@ class BottomNavBar extends StatelessWidget {
   }
 }
 
-// Scaffold wrapper with bottom nav bar
 class ScaffoldWithNavBar extends StatelessWidget {
-  final Widget child;
-
   const ScaffoldWithNavBar({
-    Key? key,
+    super.key,
     required this.child,
-  }) : super(key: key);
+  });
+
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final String location = GoRouterState.of(context).location;
-    // Don't show nav bar on login/register screens
-    final bool showNavBar = !location.startsWith(AppRoutes.login) &&
+    final location = GoRouterState.of(context).uri.path;
+    final showNavBar = !location.startsWith(AppRoutes.login) &&
         !location.startsWith(AppRoutes.register);
 
     return Scaffold(

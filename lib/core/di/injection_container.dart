@@ -117,6 +117,7 @@ Future<void> _registerAuth() async {
       localDataSource: sl(),
       networkInfo: sl(),
       secureStorage: sl(),
+      userRepository: sl(),
     ),
   );
 

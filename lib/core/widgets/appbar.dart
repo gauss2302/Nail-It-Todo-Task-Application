@@ -1,8 +1,5 @@
-// ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:flutter/material.dart';
-
-import 'package:nail_it/core/theme/app_pallete.dart';
-import 'package:nail_it/core/theme/fonts.dart';
+import 'package:nail_it/core/theme/app_colors.dart';
 
 class UpperBar extends StatelessWidget implements PreferredSizeWidget {
   const UpperBar({
@@ -11,44 +8,43 @@ class UpperBar extends StatelessWidget implements PreferredSizeWidget {
   });
 
   final String appbartitle;
+
   @override
   Widget build(BuildContext context) {
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     return AppBar(
+      title: Text(
+        appbartitle,
+        style: TextStyle(
+          color: onSurface,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.8,
+        ),
+      ),
       flexibleSpace: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              AppPallete.blueColor,
-              AppPallete.gradient1,
+              AppColors.teal.withOpacity(0.95),
+              AppColors.ink.withOpacity(0.92),
             ],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
         ),
       ),
-      shape: ShapeBorder.lerp(
-        RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(30.0),
-        ),
-        RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(30.0),
-        ),
-        1.0,
+      foregroundColor: Colors.white,
+      iconTheme: const IconThemeData(color: Colors.white),
+      titleTextStyle: const TextStyle(
+        color: Colors.white,
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
       ),
-      title: Text(
-        appbartitle,
-        style: const TextStyle(color: Colors.white, fontFamily: Fonts.raleway),
-      ),
-      toolbarOpacity: 0.8,
-
-      backgroundColor: AppPallete.blueColor,
       leading: Builder(
-        builder: (BuildContext context) {
+        builder: (context) {
           return IconButton(
-            icon: const Icon(Icons.menu),
-            onPressed: () {
-              Scaffold.of(context).openDrawer();
-            },
+            icon: const Icon(Icons.menu_rounded),
+            onPressed: () => Scaffold.of(context).openDrawer(),
             tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
           );
         },
@@ -57,5 +53,5 @@ class UpperBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(40);
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 }

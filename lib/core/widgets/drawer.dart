@@ -3,94 +3,119 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:nail_it/core/routes/routes.dart';
-import 'package:nail_it/core/theme/app_pallete.dart';
-import 'package:icons_plus/icons_plus.dart';
+import 'package:nail_it/core/theme/app_colors.dart';
 import 'package:nail_it/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:nail_it/shared/widgets/profile_avatar.dart';
 
-class DrawerMenu extends StatelessWidget implements PreferredSizeWidget {
+class DrawerMenu extends StatelessWidget {
   const DrawerMenu({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Drawer(
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.horizontal(right: Radius.circular(20)),
+      ),
       child: BlocBuilder<AuthBloc, AuthState>(
         builder: (context, state) {
           return ListView(
             padding: EdgeInsets.zero,
             children: [
               _buildDrawerHeader(context, state),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  ListTile(
-                    leading: const Icon(MingCute.profile_fill,
-                        size: 26, color: AppPallete.gradient1),
-                    title: const Text('Home'),
-                    onTap: () {
-                      context.go(AppRoutes.home);
-                      Navigator.pop(context); // Close drawer
-                    },
-                  ),
-                  if (state is AuthAuthenticated) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Column(
+                  children: [
                     ListTile(
-                      leading:  Icon(MingCute.task_2_fill,
-                          size: 26, color: AppPallete.gradient1),
-                      title: const Text('My Task'),
+                      leading: Icon(
+                        MingCute.home_3_fill,
+                        size: 24,
+                        color: scheme.primary,
+                      ),
+                      title: const Text('Home'),
                       onTap: () {
-                        // Navigate to restaurants
+                        context.go(AppRoutes.home);
+                        Navigator.pop(context);
+                      },
+                    ),
+                    if (state is AuthAuthenticated) ...[
+                      ListTile(
+                        leading: Icon(
+                          MingCute.task_2_fill,
+                          size: 24,
+                          color: scheme.primary,
+                        ),
+                        title: const Text('My tasks'),
+                        onTap: () => Navigator.pop(context),
+                      ),
+                      ListTile(
+                        leading: Icon(
+                          MingCute.add_circle_fill,
+                          size: 24,
+                          color: scheme.primary,
+                        ),
+                        title: const Text('Add task'),
+                        onTap: () => Navigator.pop(context),
+                      ),
+                    ],
+                    ListTile(
+                      leading: Icon(
+                        MingCute.profile_fill,
+                        size: 24,
+                        color: scheme.primary,
+                      ),
+                      title: const Text('Profile'),
+                      onTap: () {
+                        context.go(AppRoutes.profile);
                         Navigator.pop(context);
                       },
                     ),
                     ListTile(
-                      leading: const Icon(MingCute.add_circle_fill,
-                          size: 26, color: AppPallete.gradient1),
-                      title: const Text('Add Task'),
+                      leading: Icon(
+                        MingCute.settings_1_fill,
+                        size: 24,
+                        color: scheme.primary,
+                      ),
+                      title: const Text('Settings'),
                       onTap: () {
-                        // Navigate to add restaurant
+                        context.go(AppRoutes.home);
                         Navigator.pop(context);
                       },
                     ),
+                    const Divider(),
+                    if (state is AuthAuthenticated)
+                      ListTile(
+                        leading: const Icon(
+                          MingCute.exit_fill,
+                          size: 24,
+                          color: AppColors.rose,
+                        ),
+                        title: Text(
+                          'Logout',
+                          style: TextStyle(color: scheme.error),
+                        ),
+                        onTap: () {
+                          Navigator.pop(context);
+                          context.read<AuthBloc>().add(AuthLogoutRequested());
+                        },
+                      )
+                    else
+                      ListTile(
+                        leading: Icon(
+                          MingCute.entrance_fill,
+                          size: 24,
+                          color: scheme.primary,
+                        ),
+                        title: const Text('Login'),
+                        onTap: () {
+                          Navigator.pop(context);
+                          context.go(AppRoutes.login);
+                        },
+                      ),
                   ],
-                  ListTile(
-                    leading: const Icon(MingCute.profile_fill,
-                        size: 26, color: AppPallete.gradient1),
-                    title: const Text('Profile'),
-                    onTap: () {
-                      context.go(AppRoutes.home);
-                      Navigator.pop(context);
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(MingCute.settings_1_fill,
-                        size: 26, color: AppPallete.gradient1),
-                    title: const Text('Settings'),
-                    onTap: () {
-                      context.go(AppRoutes.home);
-                      Navigator.pop(context);
-                    },
-                  ),
-                  const Divider(),
-                  if (state is AuthAuthenticated)
-                    ListTile(
-                      leading: const Icon(MingCute.exit_fill,
-                          size: 26, color: Colors.red),
-                      title: const Text('Logout'),
-                      onTap: () {
-                        Navigator.pop(context);
-                        context.read<AuthBloc>().add(AuthLogoutRequested());
-                      },
-                    )
-                  else
-                    ListTile(
-                      leading: const Icon(MingCute.entrance_fill,
-                          size: 26, color: AppPallete.gradient1),
-                      title: const Text('Login'),
-                      onTap: () {
-                        Navigator.pop(context);
-                        context.go(AppRoutes.login);
-                      },
-                    ),
-                ],
+                ),
               ),
             ],
           );
@@ -99,75 +124,60 @@ class DrawerMenu extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  @override
-  Size get preferredSize => const Size.fromHeight(40);
-
   Widget _buildDrawerHeader(BuildContext context, AuthState state) {
     if (state is AuthAuthenticated) {
       return UserAccountsDrawerHeader(
-          decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                  colors: [AppPallete.gradient1, AppPallete.gradient2],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight)),
-          currentAccountPicture: CircleAvatar(
-            backgroundColor: Colors.white,
-            child: Text(
-              state.user.name.isNotEmpty
-                  ? state.user.name[0].toUpperCase()
-                  : (state.user.username.isNotEmpty
-                      ? state.user.username[0].toUpperCase()
-                      : "U"),
-              style: TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.bold,
-                  color: AppPallete.gradient1),
-            ),
-          ),
-          accountName: Text(state.user.name.isNotEmpty
-              ? state.user.name
-              : state.user.username),
-          accountEmail: Text(state.user.email));
-    } else {
-      return DrawerHeader(
         decoration: const BoxDecoration(
-            gradient: LinearGradient(
-          colors: [AppPallete.gradient1, AppPallete.gradient2],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        )),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text(
-              'Nail It',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Task Management',
-              style: TextStyle(
-                color: Colors.white70,
-                fontSize: 16,
-              ),
-            ),
-            const SizedBox(height: 16),
-            if (state is AuthLoading)
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  context.go(AppRoutes.login);
-                },
-                child: const Text("Sign In"),
-              ),
-          ],
+          gradient: LinearGradient(
+            colors: [AppColors.teal, AppColors.ink],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
         ),
+        currentAccountPicture: ProfileAvatar(
+          name: state.user.name,
+          username: state.user.username,
+          avatarFileId: state.user.avatarFileId,
+          radius: 36,
+        ),
+        accountName: Text(
+          state.user.name.isNotEmpty ? state.user.name : state.user.username,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        accountEmail: Text(state.user.email),
       );
     }
+
+    return DrawerHeader(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [AppColors.teal, AppColors.ink],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Text(
+            'Nail It',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Stay on top of your day',
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.85),
+              fontSize: 15,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

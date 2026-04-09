@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:nail_it/core/theme/app_pallete.dart';
+import 'package:nail_it/core/theme/app_colors.dart';
 
 class AuthButton extends StatelessWidget {
   const AuthButton({
@@ -15,25 +15,34 @@ class AuthButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(14),
         gradient: const LinearGradient(
-            colors: [AppPallete.gradient1, AppPallete.gradient2],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight),
+          colors: [AppColors.teal, AppColors.ink],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.teal.withOpacity(0.35),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.transparent,
           foregroundColor: Colors.white,
           elevation: 0,
-          minimumSize: const Size(double.infinity, 50),
+          shadowColor: Colors.transparent,
+          minimumSize: const Size(double.infinity, 52),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
-        onPressed: () {},
+        onPressed: isLoading ? null : onPressed,
         child: isLoading
             ? const SizedBox(
                 width: 24,
@@ -45,8 +54,10 @@ class AuthButton extends StatelessWidget {
               )
             : Text(
                 text,
-                style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
       ),
     );

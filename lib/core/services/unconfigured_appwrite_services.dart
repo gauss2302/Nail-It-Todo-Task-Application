@@ -105,4 +105,14 @@ class UnconfiguredStorageService implements StorageService {
     String? token,
   }) =>
       throw _cfgError();
+
+  @override
+  Future<Uint8List> getFilePreview({
+    required String bucketId,
+    required String fileId,
+    int width = 256,
+    int height = 256,
+    String? token,
+  }) =>
+      throw _cfgError();
 }
